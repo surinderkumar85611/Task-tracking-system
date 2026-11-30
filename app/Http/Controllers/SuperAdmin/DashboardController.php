@@ -31,7 +31,6 @@ class DashboardController extends Controller
             ];
         })->values();
 
-        // ---- teams: one entry per TL member, with real project + member counts ----
         $teamLeaders = Member::where('role', 'TL')->with(['teamMembers', 'workspace'])->get();
 
         $teams = $teamLeaders->map(function ($tl) use ($projects) {
@@ -62,7 +61,6 @@ class DashboardController extends Controller
             ];
         })->values();
 
-        // ---- allMembers: for the "add member to team" dropdown in the team modal ----
         $allMembers = Member::select('id', 'first_name', 'last_name', 'email', 'workspace_id', 'role', 'assigned_to')
             ->get()
             ->map(fn ($m) => [
@@ -74,7 +72,6 @@ class DashboardController extends Controller
                 'assigned_to' => $m->assigned_to,
             ]);
 
-        // ---- stats: keys matched to what Dashboard.vue actually reads ----
         $totalProjects = $projects->count();
         $completedProjects = $projects->where('progress', '>=', 100)->count();
 
@@ -100,8 +97,6 @@ class DashboardController extends Controller
             'allProjects' => $allProjects,
             'allMembers' => $allMembers,
 
-            // No activity-log table exists in your schema yet, so this stays empty
-            // until you add one (e.g. an `activities` table logging project/task/member events).
             'recentActivity' => [],
         ]);
     }

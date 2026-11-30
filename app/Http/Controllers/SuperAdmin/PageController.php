@@ -57,7 +57,7 @@ class PageController extends Controller
                     'level'           => $tl->level,
                     'workspace_id'    => $tl->workspace_id,
                     'workspace_name'  => $tl->workspace->name ?? 'No workspace',
-                    'members'         => $tl->teamMembers->map(fn ($m) => [
+                    'members'         => $tl->teamMembers->map(fn($m) => [
                         'id'         => $m->id,
                         'name'       => $this->fullName($m),
                         'email'      => $m->email,
@@ -65,7 +65,7 @@ class PageController extends Controller
                         'role'       => $m->role,
                         'level'      => $m->level,
                     ])->values(),
-                    'projects'        => $projects->map(fn ($p) => $this->projectPayload($p))->values(),
+                    'projects'        => $projects->map(fn($p) => $this->projectPayload($p))->values(),
                     'completion_rate' => $total ? (int) round($completed / $total * 100) : 0,
                 ];
             })->values();
@@ -74,7 +74,7 @@ class PageController extends Controller
             ->where('role', '!=', 'TL')
             ->orderBy('first_name')
             ->get()
-            ->map(fn ($m) => [
+            ->map(fn($m) => [
                 'id'         => $m->id,
                 'name'       => $this->fullName($m),
                 'email'      => $m->email,
@@ -92,7 +92,6 @@ class PageController extends Controller
         $leaderCount = $leaders->count();
         $memberCount = Member::where('role', '!=', 'TL')->count();
 
-        // workspaces: each one with its administrator (owner) and its team leaders
         $workspaces = Workspace::orderBy('name')->get();
         $adminsById = $admins->keyBy('id');
 
@@ -111,9 +110,8 @@ class PageController extends Controller
             ];
         })->values();
 
-        // leaders that do not belong to any existing workspace
         $workspaceIds = $workspaces->pluck('id');
-        $orphans      = $leaders->reject(fn ($l) => $workspaceIds->contains($l['workspace_id']))->pluck('id')->values();
+        $orphans      = $leaders->reject(fn($l) => $workspaceIds->contains($l['workspace_id']))->pluck('id')->values();
 
         if ($orphans->count()) {
             $groups->push([
@@ -149,10 +147,9 @@ class PageController extends Controller
             ->orderBy('first_name')
             ->get();
 
-        // one team leader with all of their projects
         $leaderPayload = function ($tl) use ($projectsByLeader, $workspaces, $today) {
             $projects = $projectsByLeader->get($tl->id, collect());
-            $ongoing  = $projects->filter(fn ($p) => (int) $p->progress < 100);
+            $ongoing  = $projects->filter(fn($p) => (int) $p->progress < 100);
 
             return [
                 'id'              => $tl->id,
@@ -164,10 +161,10 @@ class PageController extends Controller
                 'ongoing_count'   => $ongoing->count(),
                 'completed_count' => $projects->count() - $ongoing->count(),
                 'overdue_count'   => $ongoing->filter(
-                    fn ($p) => $p->deadline && substr((string) $p->deadline, 0, 10) < $today
+                    fn($p) => $p->deadline && substr((string) $p->deadline, 0, 10) < $today
                 )->count(),
                 'needs_projects'  => $ongoing->count() === 0,
-                'projects'        => $projects->sortBy('deadline')->map(fn ($p) => [
+                'projects'        => $projects->sortBy('deadline')->map(fn($p) => [
                     'id'          => $p->id,
                     'name'        => $p->name,
                     'progress'    => (int) $p->progress,
@@ -177,7 +174,6 @@ class PageController extends Controller
             ];
         };
 
-        // administrators, each with the workspaces they own and the leaders inside them
         $admins = User::where('role', 'ADMIN')
             ->orderBy('name')
             ->get()
@@ -192,7 +188,7 @@ class PageController extends Controller
                     'id'                   => $admin->id,
                     'name'                 => $admin->name,
                     'email'                => $admin->email,
-                    'workspaces'           => $owned->map(fn ($w) => ['id' => $w->id, 'name' => $w->name])->values(),
+                    'workspaces'           => $owned->map(fn($w) => ['id' => $w->id, 'name' => $w->name])->values(),
                     'leaders'              => $leaders,
                     'leaders_count'        => $leaders->count(),
                     'ongoing_count'        => $leaders->sum('ongoing_count'),
@@ -200,15 +196,13 @@ class PageController extends Controller
                 ];
             })->values();
 
-        // leaders whose workspace does not belong to any administrator
         $linkedWorkspaceIds = $workspaces->whereIn('owner_id', $admins->pluck('id'))->pluck('id');
 
         $unlinked = $allLeaders
-            ->reject(fn ($tl) => $linkedWorkspaceIds->contains($tl->workspace_id))
+            ->reject(fn($tl) => $linkedWorkspaceIds->contains($tl->workspace_id))
             ->map($leaderPayload)
             ->values();
 
-        // teams with no ongoing projects, they need work assigned
         $needs = collect();
 
         foreach ($admins as $a) {
@@ -252,9 +246,6 @@ class PageController extends Controller
         ]);
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Workspaces: stats, administrator, team leaders                      */
-    /* ------------------------------------------------------------------ */
     public function workspaces()
     {
         $workspaces = Workspace::orderBy('name')->get();
@@ -277,7 +268,7 @@ class PageController extends Controller
             $inProgress = $ps->where('progress', '>', 0)->where('progress', '<', 100)->count();
             $pending    = $ps->where('progress', '<=', 0)->count();
             $overdue    = $ps->filter(
-                fn ($p) => (int) $p->progress < 100 && $p->deadline && substr((string) $p->deadline, 0, 10) < $today
+                fn($p) => (int) $p->progress < 100 && $p->deadline && substr((string) $p->deadline, 0, 10) < $today
             )->count();
 
             return [
@@ -290,7 +281,7 @@ class PageController extends Controller
                     'name'  => $owner->name,
                     'email' => $owner->email,
                 ] : null,
-                'leaders'         => $ms->where('role', 'TL')->map(fn ($tl) => [
+                'leaders'         => $ms->where('role', 'TL')->map(fn($tl) => [
                     'id'             => $tl->id,
                     'name'           => $this->fullName($tl),
                     'level'          => $tl->level,
@@ -307,9 +298,8 @@ class PageController extends Controller
             ];
         })->values();
 
-        // team members who can be promoted to administrator (no team leaders, no administrators)
         $loginsByEmail = User::all(['id', 'email', 'role'])
-            ->keyBy(fn ($u) => strtolower((string) $u->email));
+            ->keyBy(fn($u) => strtolower((string) $u->email));
 
         $candidates = Member::where('role', '!=', 'TL')
             ->orderBy('first_name')
@@ -326,7 +316,7 @@ class PageController extends Controller
                     'is_admin'       => $login && strtoupper((string) $login->role) === 'ADMIN',
                 ];
             })
-            ->reject(fn ($m) => $m['is_admin'])
+            ->reject(fn($m) => $m['is_admin'])
             ->values();
 
         return Inertia::render('SuperAdmin/Workspaces', [
@@ -335,17 +325,13 @@ class PageController extends Controller
             'admins'     => User::where('role', 'ADMIN')->orderBy('name')->get(['id', 'name', 'email']),
             'stats'      => [
                 'workspaces' => $list->count(),
-                'leaders'    => $list->sum(fn ($w) => count($w['leaders'])),
+                'leaders'    => $list->sum(fn($w) => count($w['leaders'])),
                 'members'    => $list->sum('members_count'),
                 'projects'   => $list->sum('projects_total'),
             ],
         ]);
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Work out the owner: an existing administrator, or a team member     */
-    /* who is promoted to administrator                                    */
-    /* ------------------------------------------------------------------ */
     private function resolveOwner($ownerId, $promoteMemberId)
     {
         if ($promoteMemberId) {
@@ -371,8 +357,6 @@ class PageController extends Controller
                 ]);
             }
 
-            // administrator pages are blocked for anyone who still has a member record,
-            // so the person leaves the team and becomes an administrator
             Member::where('assigned_to', $member->id)->update(['assigned_to' => null]);
 
             $login->role = 'ADMIN';
@@ -387,16 +371,16 @@ class PageController extends Controller
         return $ownerId ? (int) $ownerId : null;
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Add a workspace (an administrator must be picked as the owner)      */
-    /* ------------------------------------------------------------------ */
     public function storeWorkspace(Request $request)
     {
         $data = $request->validate([
             'owner_id'          => ['nullable', Rule::exists('users', 'id')->where('role', 'ADMIN')],
             'promote_member_id' => ['nullable', 'integer', 'exists:members,id'],
             'name'              => [
-                'required', 'string', 'min:3', 'max:100',
+                'required',
+                'string',
+                'min:3',
+                'max:100',
                 Rule::unique('workspaces', 'name')->where('owner_id', $request->owner_id),
             ],
             'description'       => ['nullable', 'string', 'max:500'],
@@ -422,16 +406,16 @@ class PageController extends Controller
         return back()->with('success', 'Workspace created.');
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Edit a workspace: name, description and administrator               */
-    /* ------------------------------------------------------------------ */
     public function updateWorkspace(Request $request, Workspace $workspace)
     {
         $data = $request->validate([
             'owner_id'          => ['nullable', Rule::exists('users', 'id')->where('role', 'ADMIN')],
             'promote_member_id' => ['nullable', 'integer', 'exists:members,id'],
             'name'              => [
-                'required', 'string', 'min:3', 'max:100',
+                'required',
+                'string',
+                'min:3',
+                'max:100',
                 Rule::unique('workspaces', 'name')
                     ->where('owner_id', $workspace->owner_id)
                     ->ignore($workspace->id),
@@ -455,10 +439,6 @@ class PageController extends Controller
         return back()->with('success', 'Workspace updated.');
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Delete a workspace: projects and tasks are deleted, people are      */
-    /* unassigned. The workspace name must be typed to confirm.            */
-    /* ------------------------------------------------------------------ */
     public function destroyWorkspace(Request $request, Workspace $workspace)
     {
         if (trim((string) $request->input('confirm_name')) !== $workspace->name) {
@@ -469,7 +449,6 @@ class PageController extends Controller
             DB::transaction(function () use ($workspace) {
                 $projectIds = Project::where('workspace_id', $workspace->id)->pluck('id');
 
-                // tasks first, then the projects they belong to
                 Task::where(function ($q) use ($projectIds, $workspace) {
                     $q->whereIn('project_id', $projectIds)
                         ->orWhere('workspace_id', $workspace->id);
@@ -477,11 +456,9 @@ class PageController extends Controller
 
                 Project::where('workspace_id', $workspace->id)->delete();
 
-                // team leaders and members stay in the system, but have no workspace or team
                 Member::where('workspace_id', $workspace->id)
                     ->update(['workspace_id' => null, 'assigned_to' => null]);
 
-                // same clean-up the administrator side does, but the owner keeps their role
                 User::where('workspace_id', $workspace->id)
                     ->where('id', '!=', $workspace->owner_id)
                     ->update(['workspace_id' => null, 'role' => null]);
@@ -506,9 +483,6 @@ class PageController extends Controller
         return back()->with('success', 'Workspace deleted.');
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Dashboard drag and drop: save a project's progress                  */
-    /* ------------------------------------------------------------------ */
     public function updateProjectProgress(Request $request, Project $project)
     {
         $validated = $request->validate([
@@ -520,9 +494,6 @@ class PageController extends Controller
         return back()->with('success', 'Project progress updated.');
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Remove an administrator                                             */
-    /* ------------------------------------------------------------------ */
     public function destroyAdmin(User $user)
     {
         if (strtoupper((string) $user->role) !== 'ADMIN') {
@@ -540,9 +511,6 @@ class PageController extends Controller
         return back()->with('success', 'Administrator removed.');
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Remove a team leader (their members become unassigned)              */
-    /* ------------------------------------------------------------------ */
     public function destroyLeader(Member $leader)
     {
         if ($leader->role !== 'TL') {
@@ -559,7 +527,6 @@ class PageController extends Controller
             DB::transaction(function () use ($leader) {
                 Member::where('assigned_to', $leader->id)->update(['assigned_to' => null]);
 
-                // remove the login account that belongs to this leader
                 User::where('email', $leader->email)->delete();
 
                 $leader->delete();

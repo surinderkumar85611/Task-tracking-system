@@ -11,7 +11,6 @@ use PragmaRX\Google2FA\Google2FA;
 
 class SettingsController extends Controller
 {
-    // the Super Admin logs in through the "super_admin" guard, not the default one
     private function admin()
     {
         return Auth::guard('super_admin')->user();
@@ -51,7 +50,6 @@ class SettingsController extends Controller
         return back()->with('success', 'Profile updated successfully.');
     }
 
-    /* ---------------- two factor authentication ---------------- */
 
     public function generateSecret()
     {
