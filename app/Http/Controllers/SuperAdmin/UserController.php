@@ -22,20 +22,18 @@ class UserController extends Controller
 
         DB::transaction(function () use ($validated) {
 
-            // `role` is not in User::$fillable, so it is set directly
             $user = new User();
             $user->name = $validated['name'];
             $user->email = $validated['email'];
-            $user->password = $validated['password']; // hashed by the model cast
+            $user->password = $validated['password'];
             $user->role = $validated['role'];
             $user->save();
 
-            // Team leaders also need a members row, because the app finds them by email there
             if ($validated['role'] === 'TL') {
                 [$first, $last] = array_pad(explode(' ', trim($validated['name']), 2), 2, '');
 
                 Member::create([
-                    'workspace_id' => null,   // admin assigns a workspace later
+                    'workspace_id' => null,
                     'first_name'   => $first,
                     'last_name'    => $last,
                     'email'        => $validated['email'],
