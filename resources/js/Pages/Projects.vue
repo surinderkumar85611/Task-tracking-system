@@ -117,16 +117,30 @@
                     <div class="monday-group-header">
                         <div class="group-title-pane">
                             <span class="collapse-arrow">▼</span>
-                            <h2 :style="{ borderLeft: `6px solid ${getGroupColor(getProjectStatus(project))}` }">
+                            <h2 :style="{ borderLeft: `6px solid ${getGroupColor(project.status)}` }">
                                 {{ project.name }}
                             </h2>
+
+                            <span class="project-deadline-label">
+                                Deadline: {{ formatDateOnly(project.deadline) || 'Not Set' }}
+                            </span>
                             <button class="extension-bell-btn" :class="{ pending: project.pending_extension_request }"
                                 :title="project.pending_extension_request ? 'Review extension request' : 'No pending extension request'"
                                 @click="openExtensionReview(project.id)">
                                 🔔<span v-if="project.pending_extension_request" class="ext-badge">1</span>
                             </button>
                            <span class="group-status-tag">{{ getProjectStatus(project) }}</span>
-                            <p class="group-desc-inline">— {{ project.description || 'No description added' }}</p>
+
+                                <span
+                                    v-if="getProjectStatus(project) === 'Completed' && project.deadline"
+                                    class="project-completed-date"
+                                >
+                                    {{ formatDateOnly(project.deadline) }}
+                                </span>
+
+                                <p class="group-desc-inline">
+                                    — {{ project.description || 'No description added' }}
+                                </p>
                         </div>
 
                         <div class="group-control-actions">
@@ -4116,5 +4130,21 @@ tbody tr {
 .reaction-wrapper:hover .reaction-tooltip {
     opacity: 1;
     visibility: visible;
+}
+.project-completed-date {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 4px 10px;
+    background: #e8f5e9;
+    color: #2e7d32;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.project-deadline-label {
+    margin-left: 10px;
+    font-size: 13px;
+    color: #64748b;
+    font-weight: 500;
 }
 </style>
