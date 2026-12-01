@@ -157,9 +157,6 @@
                     <div class="panel-container active-projects-panel">
                         <div class="panel-header">
                             <h2>Active Projects</h2>
-                            <button class="action-btn-primary">
-                                New Project
-                            </button>
                         </div>
 
                         <div class="projects-grid">
@@ -274,9 +271,6 @@
                                 <div class="prod-fill" :style="{ width: productivity.rate + '%' }"></div>
                             </div>
 
-                            <button class="prod-view-btn">
-                                View Report
-                            </button>
                         </div>
 
                         <div class="panel-container monthly-projects-panel">

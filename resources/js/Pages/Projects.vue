@@ -77,23 +77,18 @@
 
             <section class="stats-grid">
                 <div class="stat-card">
-                    <h3>Total Projects</h3>
-                    <h1>{{ props.projects.length }}</h1>
-                </div>
-
-                <div class="stat-card">
                     <h3>In Progress</h3>
-                    <h1>{{props.projects.filter(p => p.status === 'In Progress').length}}</h1>
+                    <h1>{{ getProjectStatusCount('In Progress') }}</h1>
                 </div>
 
                 <div class="stat-card">
                     <h3>Completed</h3>
-                    <h1>{{props.projects.filter(p => p.status === 'Completed').length}}</h1>
+                    <h1>{{ getProjectStatusCount('Completed') }}</h1>
                 </div>
 
                 <div class="stat-card">
                     <h3>Planning</h3>
-                    <h1>{{projects.filter(p => p.status === 'Planning').length}}</h1>
+                    <h1>{{ getProjectStatusCount('Planning') }}</h1>
                 </div>
             </section>
 
@@ -122,7 +117,7 @@
                     <div class="monday-group-header">
                         <div class="group-title-pane">
                             <span class="collapse-arrow">▼</span>
-                            <h2 :style="{ borderLeft: `6px solid ${getGroupColor(project.status)}` }">
+                            <h2 :style="{ borderLeft: `6px solid ${getGroupColor(getProjectStatus(project))}` }">
                                 {{ project.name }}
                             </h2>
                             <button class="extension-bell-btn" :class="{ pending: project.pending_extension_request }"
@@ -130,7 +125,7 @@
                                 @click="openExtensionReview(project.id)">
                                 🔔<span v-if="project.pending_extension_request" class="ext-badge">1</span>
                             </button>
-                            <span class="group-status-tag">{{ project.status }}</span>
+                           <span class="group-status-tag">{{ getProjectStatus(project) }}</span>
                             <p class="group-desc-inline">— {{ project.description || 'No description added' }}</p>
                         </div>
 
@@ -1203,7 +1198,42 @@ const isProjectDeadlinePassed = (project) => {
 
     return today > deadline;
 };
+const getProjectStatus = (project) => {
+    const tasks = project.tasks || [];
 
+    // Keep the existing status if there are no tasks
+    if (tasks.length === 0) {
+        return project.status;
+    }
+
+    const hasCompletedTask = tasks.some(task =>
+        String(task.status || "").trim().toLowerCase() === "completed"
+    );
+
+    const allTasksStartedOrCompleted = tasks.every(task => {
+        const status = String(task.status || "").trim().toLowerCase();
+
+        return status === "completed" || status === "in progress";
+    });
+
+    // A project is completed only when its deadline has passed,
+    // at least one task is completed, and no task is still Todo.
+    if (
+        isProjectDeadlinePassed(project) &&
+        hasCompletedTask &&
+        allTasksStartedOrCompleted
+    ) {
+        return "Completed";
+    }
+
+    return project.status === "Planning" ? "Planning" : "In Progress";
+};
+
+const getProjectStatusCount = (status) => {
+    return projectsData.value.filter(project =>
+        getProjectStatus(project) === status
+    ).length;
+};
 const guardProjectDeadline = (project, event) => {
     if (!isProjectDeadlinePassed(project)) {
         return;
